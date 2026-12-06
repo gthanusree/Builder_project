@@ -141,6 +141,35 @@
       font-size: 0.8rem;
     }
 
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 0 18px;
+    }
+
+    .filter-button {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid #e3e6ec;
+      border-radius: 999px;
+      background: #fff;
+      color: #667082;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .filter-button:hover {
+      border-color: #c8ced9;
+      background: #f8f9fb;
+    }
+
+    .filter-button[aria-pressed="true"] {
+      border-color: #4e5fd1;
+      background: #4e5fd1;
+      color: #fff;
+    }
+
     .task-list {
       display: grid;
       gap: 10px;
@@ -296,6 +325,13 @@
         <button class="add-button" type="submit">Add</button>
       </form>
 
+      <nav class="filters" aria-label="Filter tasks by category">
+        <button class="filter-button" type="button" data-filter="All" aria-pressed="true">All</button>
+        <button class="filter-button" type="button" data-filter="Work" aria-pressed="false">Work</button>
+        <button class="filter-button" type="button" data-filter="Study" aria-pressed="false">Study</button>
+        <button class="filter-button" type="button" data-filter="Team" aria-pressed="false">Team</button>
+      </nav>
+
       <div class="list-heading">
         <h2>Your log</h2>
         <span class="item-count" id="item-count"></span>
@@ -311,8 +347,10 @@
       const categoryInput = document.getElementById("category-input");
       const taskList = document.getElementById("task-list");
       const itemCount = document.getElementById("item-count");
+      const filterButtons = document.querySelectorAll(".filter-button");
       const storageKey = "decision-task-log-items";
       let items = [];
+      let activeFilter = "All";
 
       try {
         const savedItems = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -339,21 +377,26 @@
 
       function render() {
         taskList.replaceChildren();
-        const remaining = items.filter(function (item) {
+        const visibleItems = items.filter(function (item) {
+          return activeFilter === "All" || item.category === activeFilter;
+        });
+        const remaining = visibleItems.filter(function (item) {
           return !item.done;
         }).length;
-        itemCount.textContent = items.length + (items.length === 1 ? " item" : " items") +
-          (remaining === 0 && items.length > 0 ? " · all done" : "");
+        itemCount.textContent = visibleItems.length + (visibleItems.length === 1 ? " item" : " items") +
+          (remaining === 0 && visibleItems.length > 0 ? " · all done" : "");
 
-        if (items.length === 0) {
+        if (visibleItems.length === 0) {
           const emptyState = document.createElement("li");
           emptyState.className = "empty-state";
-          emptyState.textContent = "Your log is clear. Add a decision or task to get started.";
+          emptyState.textContent = activeFilter === "All"
+            ? "Your log is clear. Add a decision or task to get started."
+            : "No " + activeFilter + " items yet.";
           taskList.appendChild(emptyState);
           return;
         }
 
-        items.forEach(function (item) {
+        visibleItems.forEach(function (item) {
           const row = document.createElement("li");
           row.className = "task" + (item.done ? " is-done" : "");
 
@@ -435,6 +478,16 @@
         render();
         form.reset();
         taskInput.focus();
+      });
+
+      filterButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          activeFilter = button.dataset.filter;
+          filterButtons.forEach(function (filterButton) {
+            filterButton.setAttribute("aria-pressed", String(filterButton === button));
+          });
+          render();
+        });
       });
 
       render();
